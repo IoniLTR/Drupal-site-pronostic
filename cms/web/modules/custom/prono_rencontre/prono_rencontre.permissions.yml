@@ -1,0 +1,11 @@
+administer prono_rencontre:
+  title: 'Administer rencontres'
+  restrict access: true
+view prono_rencontre:
+  title: 'View rencontre'
+edit prono_rencontre:
+  title: 'Edit rencontre'
+delete prono_rencontre:
+  title: 'Delete rencontre'
+create prono_rencontre:
+  title: 'Create rencontre'

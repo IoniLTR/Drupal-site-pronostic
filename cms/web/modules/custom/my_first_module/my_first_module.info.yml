@@ -1,0 +1,7 @@
+name: 'Module Form example'
+type: module
+description: 'Provides example code for you to learn from.'
+package: 'Custom'
+core_version_requirement: '^10.3 || ^11'
+dependencies:
+  - drupal:block

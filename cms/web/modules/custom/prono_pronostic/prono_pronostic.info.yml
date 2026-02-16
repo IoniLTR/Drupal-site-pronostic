@@ -1,0 +1,7 @@
+name: 'Pronostic'
+type: module
+description: 'Gestion des pronostics'
+package: 'Custom'
+core_version_requirement: ^11
+# dependencies:             <-- Commenté ou supprimé
+#   - prono_pronostic:matchinfo

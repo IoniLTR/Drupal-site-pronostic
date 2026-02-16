@@ -1,0 +1,207 @@
+<?php
+
+declare(strict_types=1);
+
+use Drupal\Core\Database\Database;
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\node\NodeInterface;
+use Drupal\prono_rencontre\Entity\Rencontre;
+use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
+
+/**
+ * Recalcule les points des pronostics quand un score réel de match est saisi.
+ */
+function prono_pronostic_entity_update(EntityInterface $entity): void {
+  // On ne traite que les Rencontres.
+  if (!$entity instanceof Rencontre) {
+    return;
+  }
+
+  // Si le champ 'statut' existe : on calcule uniquement si terminé.
+  if ($entity->hasField('statut') && !$entity->get('statut')->isEmpty()) {
+    if ((string) $entity->get('statut')->value !== 'termine') {
+      return;
+    }
+  }
+
+  // Si pas de score réel complet, on ne calcule pas.
+  if ($entity->get('score_domicile')->isEmpty() || $entity->get('score_adverse')->isEmpty()) {
+    return;
+  }
+
+  $real_home = (int) $entity->get('score_domicile')->value;
+  $real_away = (int) $entity->get('score_adverse')->value;
+  $rencontre_id = (int) $entity->id();
+
+  $connection = Database::getConnection();
+
+  // IMPORTANT : dans TA table, la colonne s'appelle "rencontre" (pas rencontre_target_id).
+  $pronos = $connection->select('prono_pronostic', 'p')
+    ->fields('p', ['id', 'score_domicile', 'score_adverse'])
+    ->condition('p.rencontre', $rencontre_id)
+    ->execute()
+    ->fetchAllAssoc('id');
+
+  foreach ($pronos as $id => $p) {
+    $pred_home = (int) $p->score_domicile;
+    $pred_away = (int) $p->score_adverse;
+
+    $points = 0;
+
+    // 10 points: score exact.
+    if ($pred_home === $real_home && $pred_away === $real_away) {
+      $points = 10;
+    }
+    else {
+      // 3 points: bon résultat (vainqueur / nul).
+      $real_result = $real_home <=> $real_away;
+      $pred_result = $pred_home <=> $pred_away;
+      $points = ($real_result === $pred_result) ? 3 : 0;
+    }
+
+    $connection->update('prono_pronostic')
+      ->fields(['points' => $points])
+      ->condition('id', (int) $id)
+      ->execute();
+  }
+}
+
+/**
+ * Injecte l'affichage des rencontres + formulaire pronostics sur un node "journee".
+ */
+function prono_pronostic_node_view(array &$build, NodeInterface $node, EntityViewDisplayInterface $display, $view_mode): void {
+  if ($view_mode !== 'full' || $node->bundle() !== 'journee') {
+    return;
+  }
+
+  $entity_type_manager = \Drupal::entityTypeManager();
+  $rencontre_storage = $entity_type_manager->getStorage('prono_rencontre');
+  $pronostic_storage = $entity_type_manager->getStorage('prono_pronostic');
+
+  $journee_id = (int) $node->id();
+  $current_user = \Drupal::currentUser();
+  $uid = (int) $current_user->id();
+  $is_auth = $current_user->isAuthenticated();
+
+  // Charge les rencontres liées à cette journée.
+  $rencontres = $rencontre_storage->loadByProperties(['journee' => $journee_id]);
+
+  // Tri par date.
+  usort($rencontres, static function ($a, $b): int {
+    return strcmp((string) $a->get('date_debut')->value, (string) $b->get('date_debut')->value);
+  });
+
+  $items = [];
+  $now = new \DateTimeImmutable('now', new \DateTimeZone(date_default_timezone_get()));
+
+  foreach ($rencontres as $rencontre) {
+    $rid = (int) $rencontre->id();
+
+    $dom = (string) $rencontre->get('equipe_domicile')->value;
+    $adv = (string) $rencontre->get('equipe_adverse')->value;
+
+    $date_str = (string) $rencontre->get('date_debut')->value;
+    $date = $date_str ? new \DateTimeImmutable($date_str, new \DateTimeZone(date_default_timezone_get())) : NULL;
+
+    $statut = ($rencontre->hasField('statut') && !$rencontre->get('statut')->isEmpty())
+      ? (string) $rencontre->get('statut')->value
+      : 'a_venir';
+
+    $started_by_date = $date ? ($date <= $now) : FALSE;
+    $locked = ($statut !== 'a_venir') || $started_by_date;
+
+    // Score réel (si renseigné).
+    $real_home = !$rencontre->get('score_domicile')->isEmpty() ? (int) $rencontre->get('score_domicile')->value : NULL;
+    $real_away = !$rencontre->get('score_adverse')->isEmpty() ? (int) $rencontre->get('score_adverse')->value : NULL;
+
+    // Pronostic du user connecté (si existe).
+    $user_prono = NULL;
+    if ($is_auth) {
+      $existing = $pronostic_storage->loadByProperties([
+        'rencontre' => $rid,
+        'utilisateur' => $uid,
+      ]);
+      $user_prono = $existing ? reset($existing) : NULL;
+    }
+
+    $prono_home = ($user_prono && !$user_prono->get('score_domicile')->isEmpty()) ? (int) $user_prono->get('score_domicile')->value : NULL;
+    $prono_away = ($user_prono && !$user_prono->get('score_adverse')->isEmpty()) ? (int) $user_prono->get('score_adverse')->value : NULL;
+    $points = ($user_prono && !$user_prono->get('points')->isEmpty()) ? (int) $user_prono->get('points')->value : NULL;
+
+    // Labels statut.
+    $labels = [
+      'a_venir' => 'À venir',
+      'en_cours' => 'En cours',
+      'termine' => 'Terminé',
+    ];
+
+    // Rendu d'un match.
+    $lines = [];
+    $lines[] = [
+      '#markup' => '<strong>' . htmlspecialchars($dom) . '</strong> vs <strong>' . htmlspecialchars($adv) . '</strong>'
+        . ($date ? ' — ' . $date->format('d/m/Y H:i') : ''),
+    ];
+
+    $lines[] = [
+      '#markup' => 'Statut : <strong>' . htmlspecialchars($labels[$statut] ?? $statut) . '</strong>',
+    ];
+
+    // Score réel si renseigné.
+    if ($real_home !== NULL && $real_away !== NULL) {
+      $lines[] = ['#markup' => 'Score réel : <strong>' . $real_home . ' - ' . $real_away . '</strong>'];
+    }
+
+    // Si connecté : afficher son prono et ses points si existants
+    if ($is_auth) {
+      if ($prono_home !== NULL && $prono_away !== NULL) {
+        $txt = 'Mon pronostic : <strong>' . $prono_home . ' - ' . $prono_away . '</strong>';
+        if ($points !== NULL) {
+          $txt .= ' — Points : <strong>' . $points . '</strong>';
+        }
+        $lines[] = ['#markup' => $txt];
+      }
+
+      if ($locked) {
+        $lines[] = ['#markup' => '<em>Pronostic verrouillé (match commencé / en cours / terminé).</em>'];
+      }
+    }
+
+    $items[] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['prono-match']],
+      'content' => [
+        '#theme' => 'item_list',
+        '#items' => $lines,
+      ],
+      '#prefix' => '<div style="padding:12px;border:1px solid #ddd;border-radius:8px;margin:12px 0;">',
+      '#suffix' => '</div>',
+    ];
+  }
+
+  // Affichage des rencontres.
+  $build['prono_rencontres_list'] = [
+    '#type' => 'container',
+    '#weight' => 40,
+    'title' => [
+      '#markup' => '<h2>Rencontres de la journée</h2>',
+    ],
+    'items' => $items,
+  ];
+
+  // Formulaire global (connecté uniquement) : pronostiquer la journée.
+  if ($is_auth) {
+    $build['prono_journee_form'] = [
+      '#type' => 'container',
+      '#weight' => 50,
+      'title' => ['#markup' => '<h2>Pronostiquer</h2>'],
+      'form' => \Drupal::formBuilder()->getForm(\Drupal\prono_pronostic\Form\JourneePronosticForm::class, $node),
+    ];
+  }
+  else {
+    $build['prono_login_hint'] = [
+      '#type' => 'container',
+      '#weight' => 50,
+      '#markup' => '<p><em>Connecte-toi pour pronostiquer.</em></p>',
+    ];
+  }
+}

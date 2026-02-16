@@ -1,0 +1,6 @@
+prono_pronostic.admin_structure_link:
+  title: 'Pronostics'
+  description: 'Gérer les pronostics'
+  parent: system.admin_content
+  route_name: entity.prono_pronostic.collection
+  weight: 100

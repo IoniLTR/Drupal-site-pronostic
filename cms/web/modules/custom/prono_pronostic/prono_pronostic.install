@@ -1,0 +1,9 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Note: ce module utilise des Content Entities.
+ * Après ajout/modif de champs de base (ex: points),
+ * lancer: ddev drush entup -y puis ddev drush cr
+ */

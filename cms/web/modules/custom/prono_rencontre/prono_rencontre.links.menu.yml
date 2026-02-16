@@ -1,0 +1,11 @@
+entity.prono_rencontre.settings:
+  title: 'Rencontre'
+  description: 'Configure a Rencontre entity type.'
+  route_name:  entity.prono_rencontre.settings
+  parent: system.admin_structure
+
+entity.prono_rencontre.collection:
+  title: 'Rencontres'
+  description: 'List of rencontres.'
+  route_name: entity.prono_rencontre.collection
+  parent: system.admin_content

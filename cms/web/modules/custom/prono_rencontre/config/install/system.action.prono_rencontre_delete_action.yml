@@ -1,0 +1,10 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - prono_rencontre
+id: prono_rencontre_delete_action
+label: 'Delete rencontres'
+type: prono_rencontre
+plugin: entity:delete_action:prono_rencontre
+configuration: {  }

@@ -1,0 +1,5 @@
+prono_rencontre.add_form:
+  title: 'Add rencontre'
+  route_name: entity.prono_rencontre.add_form
+  appears_on:
+    - entity.prono_rencontre.collection

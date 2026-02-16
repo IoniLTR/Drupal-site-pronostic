@@ -1,0 +1,24 @@
+entity.prono_pronostic.settings:
+  path: 'admin/structure/prono-pronostic'
+  defaults:
+    _form: '\Drupal\prono_pronostic\Form\PronosticSettingsForm'
+    _title: 'Pronostic'
+  requirements:
+    _permission: 'administer prono_pronostic'
+
+# Route pour le formulaire Front-Office (Utilisateurs)
+prono_pronostic.add_front:
+  path: '/parier'
+  defaults:
+    _controller: '\Drupal\prono_pronostic\Controller\PronosticController::addPronosticPage'
+    _title: 'Faire un pronostic'
+  requirements:
+    _permission: 'create prono_pronostic'
+
+prono_pronostic.leaderboard:
+  path: '/classement'
+  defaults:
+    _title: 'Classement des pronostiqueurs'
+    _controller: '\Drupal\prono_pronostic\Controller\LeaderboardController::page'
+  requirements:
+    _permission: 'access content'

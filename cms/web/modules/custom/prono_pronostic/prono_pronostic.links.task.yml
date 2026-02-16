@@ -1,0 +1,5 @@
+prono_pronostic.content_tab:
+  route_name: entity.prono_pronostic.collection
+  title: 'Pronostics'
+  base_route: system.admin_content
+  weight: 20

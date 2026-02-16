@@ -1,0 +1,5 @@
+prono_pronostic.add_form:
+  title: 'Add pronostic'
+  route_name: entity.prono_pronostic.add_form
+  appears_on:
+    - entity.prono_pronostic.collection

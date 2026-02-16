@@ -1,0 +1,11 @@
+administer prono_pronostic:
+  title: 'Administer pronostics'
+  restrict access: true
+view prono_pronostic:
+  title: 'View pronostic'
+edit prono_pronostic:
+  title: 'Edit pronostic'
+delete prono_pronostic:
+  title: 'Delete pronostic'
+create prono_pronostic:
+  title: 'Create pronostic'

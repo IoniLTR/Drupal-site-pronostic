@@ -1,0 +1,209 @@
+<?php
+
+use Drupal\Core\Field\BaseFieldDefinition;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+
+/**
+ * Implements hook_update_N().
+ *
+ * Adds fields to the 'prono_rencontre' entity.
+ */
+function prono_rencontre_update_112002() {
+  $definition_update_manager = \Drupal::entityDefinitionUpdateManager();
+
+  // 1. Définition du champ Journée
+  $journee = BaseFieldDefinition::create('entity_reference')
+    ->setLabel(new TranslatableMarkup('Journée'))
+    ->setDescription(new TranslatableMarkup('Référence à la journée'))
+    ->setRequired(TRUE)
+    ->setSettings([
+      'target_type' => 'node',
+      'handler' => 'default',
+      'handler_settings' => [
+        'target_bundles' => [
+          'journee' => 'journee',
+        ],
+      ],
+    ])
+    ->setDisplayOptions('view', [
+      'label' => 'above',
+      'type' => 'entity_reference_label',
+      'weight' => -5,
+    ])
+    ->setDisplayOptions('form', [
+      'type' => 'entity_reference_autocomplete',
+      'weight' => -5,
+      'settings' => [
+        'match_operator' => 'CONTAINS',
+        'size' => '60',
+        'placeholder' => '',
+      ],
+    ])
+    ->setDisplayConfigurable('form', TRUE)
+    ->setDisplayConfigurable('view', TRUE);
+
+  $definition_update_manager->installFieldStorageDefinition(
+    'journee',
+    'prono_rencontre',
+    'prono_rencontre',
+    $journee
+  );
+
+  // 2. Définition du champ Équipe Adverse
+  $equipe_adverse = BaseFieldDefinition::create('string')
+    ->setLabel(new TranslatableMarkup('Équipe adverse'))
+    ->setDescription(new TranslatableMarkup('Nom de l\'équipe adverse'))
+    ->setSettings([
+      'max_length' => 255,
+      'text_processing' => 0,
+    ])
+    ->setDefaultValue('')
+    ->setRequired(TRUE)
+    ->setDisplayOptions('view', [
+      'label' => 'above',
+      'type' => 'string',
+      'weight' => -3,
+    ])
+    ->setDisplayOptions('form', [
+      'type' => 'string_textfield',
+      'weight' => -3,
+    ])
+    ->setDisplayConfigurable('form', TRUE)
+    ->setDisplayConfigurable('view', TRUE);
+
+  $definition_update_manager->installFieldStorageDefinition(
+    'equipe_adverse',
+    'prono_rencontre',
+    'prono_rencontre',
+    $equipe_adverse
+  );
+
+  // 3. Définition du champ Date Début
+  $date_debut = BaseFieldDefinition::create('datetime')
+    ->setLabel(new TranslatableMarkup('Date de début'))
+    ->setDescription(new TranslatableMarkup('Date et heure de début de la rencontre'))
+    ->setSettings([
+      'datetime_type' => 'datetime',
+    ])
+    ->setRequired(TRUE)
+    ->setDisplayOptions('view', [
+      'label' => 'above',
+      'type' => 'datetime_default',
+      'weight' => -2,
+    ])
+    ->setDisplayOptions('form', [
+      'type' => 'datetime_default',
+      'weight' => -2,
+    ])
+    ->setDisplayConfigurable('form', TRUE)
+    ->setDisplayConfigurable('view', TRUE);
+
+  $definition_update_manager->installFieldStorageDefinition(
+    'date_debut',
+    'prono_rencontre',
+    'prono_rencontre',
+    $date_debut
+  );
+
+  // 4. Définition du champ Score Domicile
+  $score_domicile = BaseFieldDefinition::create('integer')
+    ->setLabel(new TranslatableMarkup('Score équipe domicile'))
+    ->setDescription(new TranslatableMarkup('Nombre de buts marqués par l\'équipe à domicile'))
+    ->setSettings([
+      'min' => 0,
+      'max' => 99,
+    ])
+    ->setDefaultValue(0)
+    ->setRequired(FALSE)
+    ->setDisplayOptions('view', [
+      'label' => 'inline',
+      'type' => 'number_integer',
+      'weight' => -1,
+    ])
+    ->setDisplayOptions('form', [
+      'type' => 'number',
+      'weight' => -1,
+    ])
+    ->setDisplayConfigurable('form', TRUE)
+    ->setDisplayConfigurable('view', TRUE);
+
+  $definition_update_manager->installFieldStorageDefinition(
+    'score_domicile',
+    'prono_rencontre',
+    'prono_rencontre',
+    $score_domicile
+  );
+
+  // 5. Définition du champ Score Adverse
+  $score_adverse = BaseFieldDefinition::create('integer')
+    ->setLabel(new TranslatableMarkup('Score équipe adverse'))
+    ->setDescription(new TranslatableMarkup('Nombre de buts marqués par l\'équipe adverse'))
+    ->setSettings([
+      'min' => 0,
+      'max' => 99,
+    ])
+    ->setDefaultValue(0)
+    ->setRequired(FALSE)
+    ->setDisplayOptions('view', [
+      'label' => 'inline',
+      'type' => 'number_integer',
+      'weight' => 0,
+    ])
+    ->setDisplayOptions('form', [
+      'type' => 'number',
+      'weight' => 0,
+    ])
+    ->setDisplayConfigurable('form', TRUE)
+    ->setDisplayConfigurable('view', TRUE);
+
+  $definition_update_manager->installFieldStorageDefinition(
+    'score_adverse',
+    'prono_rencontre',
+    'prono_rencontre',
+    $score_adverse
+  );
+
+  return t("Les champs journee, equipe_adverse, date_debut et scores ont été ajoutés.");
+}
+
+/**
+ * Implements hook_update_N().
+ *
+ * Adds the 'statut' field to the 'prono_rencontre' entity.
+ */
+function prono_rencontre_update_112003() {
+  $definition_update_manager = \Drupal::entityDefinitionUpdateManager();
+
+  $statut = BaseFieldDefinition::create('list_string')
+    ->setLabel(new TranslatableMarkup('Statut'))
+    ->setDescription(new TranslatableMarkup('Statut de la rencontre'))
+    ->setRequired(TRUE)
+    ->setSettings([
+      'allowed_values' => [
+        'a_venir' => 'À venir',
+        'en_cours' => 'En cours',
+        'termine' => 'Terminé',
+      ],
+    ])
+    ->setDefaultValue('a_venir')
+    ->setDisplayOptions('view', [
+      'label' => 'inline',
+      'type' => 'list_default',
+      'weight' => -4,
+    ])
+    ->setDisplayOptions('form', [
+      'type' => 'options_select',
+      'weight' => -4,
+    ])
+    ->setDisplayConfigurable('form', TRUE)
+    ->setDisplayConfigurable('view', TRUE);
+
+  $definition_update_manager->installFieldStorageDefinition(
+    'statut',
+    'prono_rencontre',
+    'prono_rencontre',
+    $statut
+  );
+
+  return t("Le champ statut a été ajouté.");
+}

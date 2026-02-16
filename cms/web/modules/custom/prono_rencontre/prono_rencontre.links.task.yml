@@ -1,0 +1,9 @@
+entity.prono_rencontre.settings:
+  title: 'Settings'
+  route_name: entity.prono_rencontre.settings
+  base_route: entity.prono_rencontre.settings
+entity.prono_rencontre.collection:
+  title: 'Rencontres'
+  route_name: entity.prono_rencontre.collection
+  base_route: system.admin_content
+  weight: 10

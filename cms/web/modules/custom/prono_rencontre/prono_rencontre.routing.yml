@@ -1,0 +1,7 @@
+entity.prono_rencontre.settings:
+  path: 'admin/structure/prono-rencontre'
+  defaults:
+    _form: '\Drupal\prono_rencontre\Form\RencontreSettingsForm'
+    _title: 'Rencontre'
+  requirements:
+    _permission: 'administer prono_rencontre'
